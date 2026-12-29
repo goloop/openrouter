@@ -7,8 +7,8 @@ import (
 	"github.com/goloop/ai"
 )
 
-// parseError turns a non-success response body into an *ai.APIError. xAI
-// reports errors either as {"error":{"message","type","code"}} or as a flat
+// parseError turns a non-success response body into an *ai.APIError. Routes
+// report errors either as {"error":{"message","type","code"}} or as a flat
 // {"code":"...","error":"..."} where error is a plain string; both are handled.
 func parseError(status int, body []byte) error {
 	e := &ai.APIError{

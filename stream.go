@@ -129,12 +129,11 @@ func (c *Client) Stream(ctx context.Context, req *ai.Request) iter.Seq2[ai.Chunk
 		defer resp.Body.Close()
 
 		tools := map[int]*toolAcc{}
-		var order []int
+		var order []*toolAcc
 		var usage ai.Usage
 
 		flushTools := func() bool {
-			for _, idx := range order {
-				t := tools[idx]
+			for _, t := range order {
 				input := t.args
 				if len(input) == 0 {
 					input = []byte("{}")
@@ -196,10 +195,16 @@ func (c *Client) Stream(ctx context.Context, req *ai.Request) iter.Seq2[ai.Chunk
 				}
 				for _, tc := range choice.Delta.ToolCalls {
 					acc := tools[tc.Index]
+					// Some routes number every call 0 and tell them apart by
+					// id alone. A second id at an index starts a new call;
+					// joining its arguments to the first would spoil both.
+					if acc != nil && tc.ID != "" && acc.id != "" && tc.ID != acc.id {
+						acc = nil
+					}
 					if acc == nil {
 						acc = &toolAcc{}
 						tools[tc.Index] = acc
-						order = append(order, tc.Index)
+						order = append(order, acc)
 					}
 					if tc.ID != "" {
 						acc.id = tc.ID

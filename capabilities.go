@@ -25,7 +25,8 @@ var formatFeatures = []string{"response_format", "json_schema", "json_object"}
 // support also depends on the model, the account and the region.
 func (c *Client) Capabilities() ai.Capabilities {
 	return ai.Capabilities{
-		// A schema reaches response_format, though what the route behind it\n\t\t// honours is the chosen model's business.
+		// A schema reaches response_format, though what the route behind it
+		// honours is the chosen model's business.
 		Format: ai.FormatCapability{
 			JSON:       ai.FormatNative,
 			JSONSchema: ai.FormatNative,
