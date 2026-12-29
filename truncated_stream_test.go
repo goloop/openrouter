@@ -121,3 +121,25 @@ func TestGenerateHTTP200ProviderError(t *testing.T) {
 		t.Fatalf("Generate = %+v, %v", got, err)
 	}
 }
+
+// Calls that share an index and take turns are told apart by their ids.
+func TestStreamInterleavedToolCalls(t *testing.T) {
+	part := func(id, args string) string {
+		return `data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"` + id +
+			`","function":{"name":"f_` + id + `","arguments":` + args + `}}]}}]}`
+	}
+	calls, doneSeen, err := streamOf(t, []string{
+		part("a", `"{\"x\":"`), ``,
+		part("b", `"{}"`), ``,
+		part("a", `"1}"`), ``,
+		`data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}`, ``,
+		`data: [DONE]`, ``,
+	})
+	if err != nil || !doneSeen {
+		t.Fatal(err, doneSeen)
+	}
+	if len(calls) != 2 || calls[0].ID != "a" || string(calls[0].Input) != `{"x":1}` ||
+		calls[1].ID != "b" || string(calls[1].Input) != `{}` {
+		t.Fatalf("calls = %+v", calls)
+	}
+}

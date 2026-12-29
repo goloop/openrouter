@@ -109,6 +109,7 @@ func (c *Client) ChatCompletionStream(ctx context.Context, req *ChatRequest) ite
 }
 
 type toolAcc struct {
+	index    int
 	id, name string
 	args     []byte
 }
@@ -198,11 +199,20 @@ func (c *Client) Stream(ctx context.Context, req *ai.Request) iter.Seq2[ai.Chunk
 					// Some routes number every call 0 and tell them apart by
 					// id alone. A second id at an index starts a new call;
 					// joining its arguments to the first would spoil both.
+					// An id seen before at this index goes back to its own
+					// call, so calls may also take turns.
 					if acc != nil && tc.ID != "" && acc.id != "" && tc.ID != acc.id {
 						acc = nil
+						for _, known := range order {
+							if known.index == tc.Index && known.id == tc.ID {
+								acc = known
+								tools[tc.Index] = acc
+								break
+							}
+						}
 					}
 					if acc == nil {
-						acc = &toolAcc{}
+						acc = &toolAcc{index: tc.Index}
 						tools[tc.Index] = acc
 						order = append(order, acc)
 					}
