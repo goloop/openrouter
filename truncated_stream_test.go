@@ -143,3 +143,10 @@ func TestStreamInterleavedToolCalls(t *testing.T) {
 		t.Fatalf("calls = %+v", calls)
 	}
 }
+
+// A replayed call without arguments still carries a JSON document.
+func TestReplayedCallWithoutArguments(t *testing.T) {
+	if got := toolArguments(nil); got != "{}" {
+		t.Errorf("toolArguments(nil) = %q, want {}", got)
+	}
+}
